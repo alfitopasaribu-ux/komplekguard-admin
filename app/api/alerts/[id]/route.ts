@@ -5,6 +5,13 @@ import { getUserFromCookie } from "@/lib/auth";
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const user = await getUserFromCookie(req);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const staff = await prisma.user.findUnique({
+    where: { id: user.userId },
+    select: { role: true, isActive: true, neighborhoodId: true },
+  });
+  if (!staff?.isActive || !["ADMIN", "KETUA_RT"].includes(staff.role)) {
+    return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
+  }
   const { id } = await params;
   const alert = await prisma.alert.findUnique({
     where: { id },
@@ -15,7 +22,37 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     },
   });
   if (!alert) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  return NextResponse.json({ alert });
+  if (staff.role === "KETUA_RT" &&
+    (!staff.neighborhoodId || alert.neighborhoodId !== staff.neighborhoodId)) {
+    return NextResponse.json({ error: "Tidak dapat melihat laporan lingkungan lain." }, { status: 403 });
+  }
+  const audit = await prisma.activityLog.findFirst({
+    where: { action: "GUARDIAN_VERIFY:" + id },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    select: { description: true, createdAt: true },
+  });
+  let verificationStatus = "BELUM_DIVERIFIKASI";
+  let verificationNote: string | null = null;
+  if (audit) {
+    try {
+      const parsed = JSON.parse(audit.description || "{}");
+      if (["TERVERIFIKASI", "PERLU_PEMERIKSAAN", "DITOLAK"].includes(parsed.status)) {
+        verificationStatus = parsed.status;
+        verificationNote = typeof parsed.note === "string" ? parsed.note : null;
+      }
+    } catch { /* Invalid log does not become a verification. */ }
+  }
+  const text = [alert.title, alert.description, alert.customCategory].filter(Boolean).join(" ").toLowerCase();
+  const indicators = [
+    ...(alert.description.trim().length < 30 ? ["Deskripsi singkat, dapat memerlukan klarifikasi."] : []),
+    ...(!alert.photoUrl && !alert.image ? ["Tanpa foto pendukung (bukan bukti laporan palsu)."] : []),
+    ...(/tolong|ancam|mencurigakan|kekerasan|pencurian|rumah kosong/i.test(text)
+      ? ["Laporan sensitif: koordinasikan respons aman, jangan kirim warga sendirian."] : []),
+  ];
+  return NextResponse.json({ alert: {
+    ...alert, verificationStatus, verificationNote,
+    verifiedAt: audit?.createdAt || null, reviewIndicators: indicators,
+  } });
 }
 
 // Administrator dashboard is read-only for incidents created by residents.
