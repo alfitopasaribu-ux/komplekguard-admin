@@ -9,7 +9,14 @@ async function handle(request: NextRequest) {
   }
   let body;
   if (request.method === "POST") {
-    if (request.headers.get("origin") !== request.nextUrl.origin ||
+    // Next can normalize a loopback IP to localhost behind a proxy. Match
+    // the browser's actual host, and require same-origin on modern browsers.
+    const origin = request.headers.get("origin");
+    const site = request.headers.get("sec-fetch-site");
+    const scheme = process.env.VERCEL ? "https:" : request.nextUrl.protocol;
+    const host = request.headers.get("host");
+    if (!origin || !host || origin !== scheme + "//" + host ||
+        (site && site !== "same-origin") ||
         request.headers.get("content-type")?.split(";")[0] !== "application/json") {
       return NextResponse.json({ success: false }, { status: 403 });
     }
