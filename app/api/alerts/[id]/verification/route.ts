@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { panelNotifications } from "@/lib/panel-notifications";
+import { after, NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getUserFromCookie } from "@/lib/auth";
 
@@ -58,7 +59,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         },
         select: { id: true, createdAt: true },
       });
-      await tx.notification.create({
+      const notice = await tx.notification.create({
         data: {
           userId: alert.userId,
           alertId: id,
@@ -71,7 +72,18 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
               : "Petugas membutuhkan pemeriksaan tambahan pada laporan.",
         },
       });
-      return review;
+      return { ...review, noticeId: notice.id, newlyVerified: from !== status && status === "TERVERIFIKASI" };
+    });
+
+    after(async () => {
+      try {
+        const result = await panelNotifications(staff.id, {
+          op: "review", id: data.noticeId, verified: data.newlyVerified,
+        });
+        if (!result.ok) console.warn("Review notification not delivered", result.status);
+      } catch {
+        console.warn("Review notification unavailable");
+      }
     });
 
     return NextResponse.json({

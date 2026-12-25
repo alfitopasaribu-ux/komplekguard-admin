@@ -1,5 +1,7 @@
 "use client";
 
+import { stopOnLogout } from "@/lib/inbox";
+import NotificationBell from "./NotificationBell";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -29,6 +31,7 @@ export default function AdminHeader({ user }: { user: any }) {
     if (signingOut) return;
     setSigningOut(true);
     try {
+      await stopOnLogout();
       const response = await fetch("/api/auth/logout", { method: "POST" });
       if (!response.ok) throw new Error();
       router.replace("/login");
@@ -51,6 +54,7 @@ export default function AdminHeader({ user }: { user: any }) {
           <span className="hidden items-center gap-2 rounded-full border border-[#d4e8db] bg-[#eaf6ed] px-4 py-2 text-xs font-semibold text-[#087d65] dark:border-[#3b4a58] dark:bg-[#283745] dark:text-[#a5eed1] md:inline-flex">
             <ShieldCheck size={15}/> Akses {user?.role || "ADMIN"}
           </span>
+          <NotificationBell />
           <button type="button" onClick={() => setTheme(isDark ? "light" : "dark")} disabled={!mounted}
             aria-label={isDark ? "Aktifkan mode terang" : "Aktifkan mode gelap"}
             title={isDark ? "Mode terang" : "Mode gelap"}

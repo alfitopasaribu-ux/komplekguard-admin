@@ -1,5 +1,6 @@
 "use client";
 
+import { stopOnLogout } from "@/lib/inbox";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Activity, AlertTriangle, ChevronRight, LayoutDashboard, LogOut, ShieldCheck, UserRound } from "lucide-react";
@@ -18,6 +19,7 @@ export default function AdminSidebar({ user }: { user: any }) {
 
   async function logout() {
     try {
+      await stopOnLogout();
       const response = await fetch("/api/auth/logout", { method: "POST" });
       if (!response.ok) throw new Error();
       router.replace("/login");
