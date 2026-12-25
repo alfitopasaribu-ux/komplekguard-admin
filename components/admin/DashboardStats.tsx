@@ -80,7 +80,7 @@ export default function DashboardStats({ user }: { user: { name?: string } | nul
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div>
         <p className="mb-2 text-xs font-bold uppercase tracking-[.18em] text-[#0c9a79] dark:text-[#59dca9]">Pusat keamanan lingkungan</p>
-        <h1 className="text-3xl font-semibold tracking-[-.045em] sm:text-4xl">Selamat datang, {user?.name?.split(" ")[0] || "Admin"} <span aria-hidden="true">👋</span></h1>
+        <h1 className="text-3xl font-semibold tracking-[-.045em] sm:text-4xl">Selamat datang, {user?.name?.split(" ")[0] || "Admin"} <span aria-hidden="true"></span></h1>
         <p className="mt-2 text-sm leading-6 text-[#769084] dark:text-[#b6c3cf]">Pantau laporan warga, respons, dan situasi terkini dari satu tempat.</p>
       </div>
       <button onClick={() => void refresh()} disabled={loading} className="inline-flex items-center gap-2 rounded-xl border border-[#d6e7db] dark:border-[#374453] bg-white dark:bg-[#18222d] px-4 py-3 text-sm font-semibold text-[#176c54] dark:text-[#59dca9] transition hover:bg-[#e9f6ed] dark:hover:bg-[#29483a] disabled:opacity-50">
