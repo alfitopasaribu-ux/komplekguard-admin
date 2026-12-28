@@ -9,7 +9,7 @@ self.addEventListener('push', event => {
   const id = noticeId.test(payload?.id || '') ? payload.id : '';
   event.waitUntil(self.registration.showNotification(payload?.title || 'KomplekGuard AI', {
     body: payload?.body || 'Periksa notifikasi di KomplekGuard AI.',
-    icon: '/kg-icon.svg',
+    icon: '/icons/gang-192.png',
     tag: 'kg-' + id,
     data: { id },
   }));
